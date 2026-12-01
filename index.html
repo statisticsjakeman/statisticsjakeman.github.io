@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Personal portfolio of a data scientist.">
+  <title>Data Scientist | Portfolio</title>
+  <style>
+    :root{--bg:#0b1017;--panel:#111a25;--text:#edf3f8;--muted:#9aabba;--line:#243242;--accent:#71e0c1;--accent2:#9bb8ff}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#142536 0,transparent 42%),var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;line-height:1.65}
+    a{color:inherit;text-decoration:none}.wrap{width:min(1080px,calc(100% - 44px));margin:auto}
+    header{position:sticky;top:0;z-index:10;background:rgba(11,16,23,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    nav{height:76px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:800;letter-spacing:-.06em;font-size:1.15rem}.brand span{color:var(--accent)}
+    .navlinks{display:flex;align-items:center;gap:8px;list-style:none;margin:0;padding:0}.navlinks>li{position:relative}.navlinks>li>a,.drop-toggle{display:block;padding:10px 14px;border:0;background:none;color:var(--muted);font:inherit;font-size:.9rem;cursor:pointer;border-radius:8px}.navlinks>li>a:hover,.drop-toggle:hover,.navlinks>li>a:focus-visible,.drop-toggle:focus-visible{color:var(--text);background:#182432;outline:none}
+    .dropdown{position:absolute;top:calc(100% + 8px);left:0;min-width:245px;padding:8px;background:#111b27;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 48px #0008;display:none}.has-dropdown:hover .dropdown,.has-dropdown:focus-within .dropdown,.has-dropdown.open .dropdown{display:block}.dropdown a{display:block;padding:10px 12px;color:var(--muted);border-radius:7px;font-size:.84rem}.dropdown a:hover{background:#1b2a38;color:var(--accent)}
+    .menu-button{display:none;background:none;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font:inherit}
+    .hero{min-height:590px;display:grid;align-items:center;padding:92px 0 100px}.eyebrow{color:var(--accent);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:clamp(2.7rem,7vw,5.6rem);line-height:1.05;letter-spacing:-.065em;max-width:850px;margin:22px 0}.hero h1 em{font-style:normal;color:var(--accent)}.intro{max-width:650px;color:var(--muted);font-size:1.02rem}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.button{padding:12px 17px;border-radius:8px;border:1px solid var(--line);font-size:.88rem}.button.primary{background:var(--accent);border-color:var(--accent);color:#07130f;font-weight:800}.button:hover{transform:translateY(-2px)}
+    section{padding:64px 0;border-top:1px solid var(--line)}.section-kicker{color:var(--accent2);font-size:.75rem;letter-spacing:.15em;text-transform:uppercase}.section-title{font:700 clamp(1.8rem,4vw,2.6rem)/1.2 Inter,system-ui,sans-serif;letter-spacing:-.04em;margin:10px 0 28px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.project{background:linear-gradient(145deg,#14202d,#0e151e);border:1px solid var(--line);border-radius:13px;padding:22px;min-height:205px;transition:.2s}.project:hover{border-color:#527b78;transform:translateY(-3px)}.project small{color:var(--accent);letter-spacing:.1em}.project h3{font:650 1.12rem Inter,system-ui,sans-serif;margin:18px 0 8px}.project p{color:var(--muted);font-size:.86rem}.project .more{color:var(--accent2);font-size:.82rem}
+    .about-copy{max-width:720px;color:var(--muted)}.tags{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.tag{border:1px solid var(--line);border-radius:99px;padding:6px 11px;color:#c2d0dc;font-size:.78rem}
+    footer{padding:38px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem}.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}.socials{display:flex;gap:20px}.socials a{color:var(--text)}.socials a:hover{color:var(--accent)}
+    @media(max-width:720px){nav{height:68px}.menu-button{display:block}.navlinks{display:none;position:absolute;top:68px;left:0;right:0;background:#0e1620;border-bottom:1px solid var(--line);padding:12px 22px 18px;align-items:stretch;flex-direction:column}.navlinks.mobile-open{display:flex}.navlinks>li>a,.drop-toggle{width:100%;text-align:left}.dropdown{position:static;box-shadow:none;margin:4px 0 0 10px;min-width:0}.hero{min-height:520px;padding:75px 0}.grid{grid-template-columns:1fr}.wrap{width:min(100% - 34px,1080px)}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important}}
+  </style>
+</head>
+<body>
+<header><div class="wrap"><nav aria-label="Main navigation">
+  <a class="brand" href="index.html">data<span>.</span>folio</a>
+  <button class="menu-button" aria-expanded="false" aria-controls="navlinks">Menu</button>
+  <ul class="navlinks" id="navlinks">
+    <li><a href="index.html">Home</a></li>
+    <li class="has-dropdown" id="projectMenu"><button class="drop-toggle" aria-expanded="false">Projects ▾</button>
+      <div class="dropdown">
+        <a href="projects/insurance-analysis.html">01 — Medical Insurance Analysis</a>
+        <a href="projects/predictive-modeling.html">02 — Predictive Modeling</a>
+        <a href="projects/data-visualization.html">03 — Data Visualization</a>
+      </div>
+    </li>
+    <li><a href="#about">About</a></li>
+  </ul>
+</nav></div></header>
+<main>
+  <div class="wrap hero" id="home">
+    <div><div class="eyebrow">Data science · Analytics · Storytelling</div>
+      <h1>Turning complex data into <em>clear decisions.</em></h1>
+      <p class="intro">I’m an aspiring data scientist who enjoys finding the signal in the noise. I use statistical thinking, thoughtful analysis, and clear visualizations to turn real-world questions into evidence people can act on.</p>
+      <div class="actions"><a class="button primary" href="#projects">Explore projects ↘</a><a class="button" href="mailto:hello@example.com">Get in touch ↗</a></div>
+    </div>
+  </div>
+  <section id="projects"><div class="wrap"><div class="section-kicker">Selected work</div><h2 class="section-title">Projects</h2>
+    <div class="grid">
+      <a class="project" href="projects/insurance-analysis.html"><small>01 / STATISTICAL ANALYSIS</small><h3>Medical Insurance Analysis</h3><p>Explore how personal characteristics relate to medical insurance charges using regression and model diagnostics.</p><span class="more">View project →</span></a>
+      <a class="project" href="projects/predictive-modeling.html"><small>02 / MACHINE LEARNING</small><h3>Predictive Modeling</h3><p>A framework for developing, evaluating, and communicating predictive models on structured data.</p><span class="more">View project →</span></a>
+      <a class="project" href="projects/data-visualization.html"><small>03 / DATA STORYTELLING</small><h3>Data Visualization</h3><p>Transforming datasets into clear visual narratives that make patterns and comparisons easier to understand.</p><span class="more">View project →</span></a>
+    </div>
+  </div></section>
+  <section id="about"><div class="wrap"><div class="section-kicker">A little about me</div><h2 class="section-title">Curious by nature. Analytical by practice.</h2><p class="about-copy">My approach combines curiosity with a strong foundation in statistics and programming. I’m interested in asking better questions, validating assumptions, and presenting results in a way that is useful—not just technically correct. This portfolio is a growing collection of projects and skills.</p><div class="tags"><span class="tag">R</span><span class="tag">Statistics</span><span class="tag">Regression</span><span class="tag">Data visualization</span><span class="tag">Quarto</span><span class="tag">Python · add if applicable</span></div></div></section>
+</main>
+<footer><div class="wrap footer-inner"><span>© 2026 · Data Scientist Portfolio</span><div class="socials"><a href="https://www.linkedin.com/in/your-username/" target="_blank" rel="noopener">LinkedIn ↗</a><a href="https://github.com/your-username" target="_blank" rel="noopener">GitHub ↗</a><a href="mailto:hello@example.com">Email ↗</a></div></div></footer>
+<script>
+const menuButton=document.querySelector('.menu-button'),nav=document.querySelector('.navlinks'),projectMenu=document.querySelector('#projectMenu'),dropButton=document.querySelector('.drop-toggle');
+menuButton.addEventListener('click',()=>{const open=nav.classList.toggle('mobile-open');menuButton.setAttribute('aria-expanded',String(open));});
+dropButton.addEventListener('click',()=>{const open=projectMenu.classList.toggle('open');dropButton.setAttribute('aria-expanded',String(open));});
+document.addEventListener('click',e=>{if(!projectMenu.contains(e.target)){projectMenu.classList.remove('open');dropButton.setAttribute('aria-expanded','false');}});
+</script>
+</body></html>
