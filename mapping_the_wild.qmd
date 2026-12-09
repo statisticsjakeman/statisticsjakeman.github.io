@@ -1,0 +1,302 @@
+---
+title: "Mapping the Wild"
+subtitle: "A Case Study on Trail Appeal Across National Parks"
+author: "Callum Jakeman"
+date: 12/09/2026
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: false
+    theme: cosmo
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Introduction
+
+A great trail is more than a line on a map. A waterfall around the bend, a wide-open mountain view, or the challenge of a steep climb can all shape how visitors remember an outdoor experience. But which trail characteristics are most closely associated with higher visitor ratings? And do scenic views matter equally for every kind of route?
+
+After examining more than 3,000 trails across 58 parks, the results suggest that some trail characteristics are more closely associated with visitor ratings than others. Park, trail difficulty, and route type all showed significant relationships with average ratings. Waterfalls were also associated with higher ratings, adding approximately 0.10 points compared with trails without waterfalls.
+
+Scenic views tell a particularly interesting story. Their relationship with ratings varied across route types: out-and-back trails with views had significantly higher adjusted ratings than those without views, while the differences for loop and point-to-point trails were not statistically significant. Although the overall interaction between route type and views did not reach statistical significance, these patterns offer an interesting look at how trail experiences may differ.
+
+So, which park offers the highest-rated overall trail atmosphere after accounting for differences in trail characteristics? According to the adjusted rankings, Fort Pickens National Park takes the top spot, with an estimated average rating of 4.81 out of 5. Its estimate comes with some uncertainty, but it gives us an intriguing starting point for exploring what makes a park's trails appealing to hikers.
+
+In this analysis, I examine trail length, elevation gain, difficulty, route type, scenic views, waterfalls, and wildlife to better understand how these characteristics relate to visitor ratings. The goal is to uncover patterns in trail appeal—not to claim that any single feature causes a better experience. Factors such as weather, trail maintenance, crowding, and individual preferences may also influence how visitors rate their adventures.
+
+# Data and preparation
+
+The dataset contains information about individual trails, including their park, length, elevation gain, difficulty, route type, average rating, review count, and three trail features: waterfalls, wildlife, and views.
+
+Trail distances and elevation gains are converted from meters to miles and feet, respectively, to make the measurements easier to interpret for a U.S. audience. Records with zero reviews are removed because they do not provide a meaningful visitor rating for this analysis. The original file contains 3,313 records; after this filter, the analysis contains 3,197 trails.
+
+The difficulty variable is treated as categorical. The observed values in this dataset are 1, 3, 5, and 7, so I preserve the values supplied in the data rather than recoding them into a different scale.
+
+## Loading packages and preparing data
+
+```{r}
+library(tidyverse)
+library(jsonlite)
+library(car)
+library(emmeans)
+library(broom)
+library(patchwork)
+
+all_trails <- fromJSON("all_trails.json")
+
+trails <- all_trails %>%
+  mutate(
+    length_miles = length_meters / 1609.344,
+    elevation_gain_feet = elevation_gain_meters * 3.28084,
+    park_name = factor(park_name),
+    route_type = factor(route_type),
+    difficulty_rating = factor(difficulty_rating),
+    has_waterfall = factor(has_waterfall),
+    has_wildlife = factor(has_wildlife),
+    has_views = factor(has_views)
+  ) %>%
+  filter(number_of_reviews > 0)
+
+nrow(trails)
+glimpse(trails)
+```
+
+There are 3,197 rated trails in the analysis. The categorical conversions allow the model to compare route types, difficulty categories, parks, and trail features without assuming that their category codes are equally spaced numerical measurements.
+
+# Statistical methods
+
+I use a multiple linear regression model with average trail rating as the response variable. The model includes park name, trail length, elevation gain, difficulty, route type, waterfalls, wildlife, and views. It also includes a route type-by-views interaction so that the association between scenic views and ratings can vary by route type.
+
+The model is:
+
+\[
+\begin{aligned}
+\text{Average Rating} =\;&\beta_0 + \text{Park} + \beta_1(\text{Length}) \\
+&+ \beta_2(\text{Elevation Gain}) + \text{Difficulty} \\
+&+ \text{Route Type} + \text{Views} \\
+&+ \text{Route Type}\times\text{Views} \\
+&+ \text{Waterfall} + \text{Wildlife} + \varepsilon.
+\end{aligned}
+\]
+
+The categorical predictors are represented by indicator variables in the regression. I use Type II sums of squares from `car::Anova()` to test the model terms, including the overall route type-by-views interaction. Estimated marginal means from `emmeans()` are used for adjusted comparisons. Tukey adjustment is applied when comparing the three route types.
+
+## Fitting the regression model
+
+```{r}
+trail_model <- lm(
+  average_rating ~
+    park_name +
+    length_miles +
+    elevation_gain_feet +
+    difficulty_rating +
+    route_type * has_views +
+    has_waterfall +
+    has_wildlife,
+  data = trails
+)
+
+summary(trail_model)
+```
+
+The model explains approximately 16.63% of the variation in average trail ratings (R-squared = 0.1663; adjusted R-squared = 0.1479). The overall regression is statistically significant, with an F-statistic of 9.039 and p-value below 0.001. This indicates that the predictors, considered together, are associated with average trail ratings. However, the modest R-squared shows that much of the variation in visitor ratings is not explained by the variables available here.
+
+## Type II ANOVA
+
+```{r}
+trail_anova <- car::Anova(trail_model, type = 2)
+trail_anova
+```
+
+The Type II ANOVA indicates statistically significant associations for park name, elevation gain, difficulty rating, route type, views, waterfalls, and wildlife at the 0.05 significance level. Trail length is not statistically significant (p = 0.17468).
+
+The overall route type-by-views interaction is not statistically significant at the 0.05 level, \(F(2, 3127) = 2.4601\), \(p = 0.08559\). Therefore, the analysis does not provide sufficient evidence that the association between views and ratings differs across route types. 
+
+# What trail characteristics are associated with higher ratings?
+
+## Trail length and elevation gain
+
+In the fitted model, trail length is not statistically significant (p = 0.17468). After accounting for the other predictors, this analysis does not find sufficient evidence of a linear association between trail length and average rating.
+
+Elevation gain is statistically significant (p = 0.00129). Its estimated coefficient is approximately 0.0000203 rating points per foot. Expressed over 1,000 feet, that is an estimated increase of about 0.0203 rating points, holding the other model terms constant. Although statistically significant, this is a small change on a five-point rating scale.
+
+## Difficulty and route type
+
+Difficulty rating is statistically significant overall in the Type II ANOVA (p < 0.001), indicating that average ratings are not the same across all observed difficulty categories after accounting for the other predictors.
+
+Route type is also statistically significant overall (p = 4.214e-06). The adjusted route comparisons below show which route types differ from one another.
+
+## Adjusted comparison of route types
+
+```{r}
+route_means <- emmeans(trail_model, ~ route_type)
+route_means
+
+route_pairs <- pairs(route_means, adjust = "tukey")
+route_pairs
+```
+
+The estimated marginal means are approximately 4.32 for loop trails, 4.24 for out-and-back trails, and 4.51 for point-to-point trails. These estimates are averaged over the levels of the other predictors, including views.
+
+All three Tukey-adjusted pairwise comparisons are statistically significant at the 0.05 level:
+
+- Loop trails have an adjusted mean rating about 0.0804 points higher than out-and-back trails (p = 0.0229).
+- Point-to-point trails have an adjusted mean rating about 0.1913 points higher than loop trails (p = 0.0125).
+- Point-to-point trails have an adjusted mean rating about 0.2717 points higher than out-and-back trails (p = 0.0001).
+
+Among the three route types, point-to-point trails have the highest estimated adjusted average rating. These are associations in this dataset and should not be interpreted as evidence that changing a trail's route design would cause its rating to increase.
+
+# Does the relationship between views and ratings depend on route type?
+
+Because the model includes an interaction, the estimated association between views and ratings should be examined within each route type as well as through the overall interaction test.
+
+## Adjusted ratings by views within each route type
+
+```{r}
+views_by_route <- emmeans(
+  trail_model,
+  pairwise ~ has_views | route_type,
+  adjust = "tukey"
+)
+
+views_by_route
+```
+
+For loop trails, the adjusted mean is approximately 4.28 without views and 4.37 with views. The estimated difference is about 0.0903 points in favor of trails with views, but it is not statistically significant at 0.05 (p = 0.0551).
+
+For out-and-back trails, the adjusted mean is approximately 4.16 without views and 4.33 with views. The estimated difference is about 0.1684 points in favor of trails with views, and this comparison is statistically significant (p < 0.0001).
+
+For point-to-point trails, the adjusted mean is approximately 4.56 without views and 4.47 with views. The estimated difference is about 0.0926 points in favor of trails without views, but it is not statistically significant (p = 0.4519).
+
+The out-and-back comparison is statistically significant on its own, but the overall Type II interaction test is not statistically significant (p = 0.08559). These tests address different questions: the within-route comparisons test the views difference for each route type, while the interaction test evaluates whether the views association differs across route types overall. The results should not be described as conclusive evidence of an interaction.
+
+## Interaction visualization
+
+```{r}
+emmip(
+  trail_model,
+  route_type ~ has_views,
+  CIs = TRUE
+) +
+  labs(
+    title = "How Scenic Views Relate to Trail Ratings",
+    subtitle = "Adjusted average ratings by route type and scenic views",
+    x = "Has Scenic Views",
+    y = "Adjusted Average Trail Rating",
+    color = "Route Type"
+  ) +
+  theme_minimal()
+```
+
+The plotted lines show the route-specific patterns in adjusted ratings. Out-and-back trails show the largest estimated increase when views are present, loop trails show a smaller increase, and point-to-point trails show a slight decrease. The visual pattern is consistent with the estimated means, but the overall interaction test does not reach the 0.05 significance threshold.
+
+# Do waterfalls and wildlife relate to trail ratings?
+
+## Waterfalls
+
+```{r}
+waterfall_results <- emmeans(
+  trail_model,
+  pairwise ~ has_waterfall
+)
+waterfall_results
+```
+
+Trails with waterfalls have an adjusted average rating of approximately 4.41, compared with 4.31 for trails without waterfalls. The estimated difference is about 0.0985 rating points in favor of trails with waterfalls (p < 0.0001). This is a statistically significant positive association after accounting for the other model predictors.
+
+## Wildlife
+
+```{r}
+wildlife_results <- emmeans(
+  trail_model,
+  pairwise ~ has_wildlife
+)
+wildlife_results
+```
+
+Trails with wildlife have an adjusted average rating of approximately 4.38, compared with 4.34 for trails without wildlife. The estimated difference is about 0.0385 rating points in favor of trails with wildlife (p = 0.0485). This result is statistically significant at the 0.05 level, although the p-value is close to the cutoff and the estimated difference is small.
+
+Both features are positively associated with adjusted ratings in this model. The estimated waterfall difference is larger than the wildlife difference. Neither result establishes that adding or observing these features causes ratings to increase.
+
+# Which parks have the highest adjusted ratings?
+
+To compare parks while accounting for differences in trail characteristics, I calculate estimated marginal means for park name. These are adjusted park estimates averaged over the levels of difficulty, route type, views, waterfalls, and wildlife, with the continuous covariates handled by the fitted model's reference grid.
+
+```{r}
+park_emm <- emmeans(trail_model, ~ park_name)
+
+park_rank <- as.data.frame(park_emm) %>%
+  arrange(desc(emmean))
+
+park_rank
+```
+
+The highest estimated adjusted mean is for Fort Pickens National Park (approximately 4.81), followed closely by Wolf Trap National Park (approximately 4.81) and Kenai Fjords National Park (approximately 4.78). Fort Hunt National Park has the lowest estimated adjusted mean in the model output (approximately 3.63).
+
+These are point-estimate rankings, not proof that the highest-ranked park is statistically better than every other park. Some parks have wide confidence intervals, which indicates substantial uncertainty in their estimates. A formal claim that one park differs from another would require adjusted pairwise comparisons among parks.
+
+## Park leaderboard visualization
+
+```{r}
+top_15_parks <- park_rank %>%
+  slice_max(order_by = emmean, n = 15, with_ties = FALSE) %>%
+  mutate(
+    park_name = forcats::fct_reorder(park_name, emmean)
+  )
+
+ggplot(top_15_parks, aes(x = park_name, y = emmean)) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(ymin = lower.CL, ymax = upper.CL),
+    width = 0.2
+  ) +
+  coord_flip() +
+  labs(
+    title = "Top 15 National Parks by Adjusted Trail Rating",
+    subtitle = "Estimated marginal means with 95% confidence intervals",
+    x = "National Park",
+    y = "Adjusted Average Trail Rating"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+Fort Pickens National Park has the highest estimated adjusted rating in this dataset. However, its confidence interval overlaps with those of several other parks. The leaderboard should therefore be interpreted as a ranking of estimated means, not a definitive statistical ranking of park quality.
+
+# Regression diagnostics and limitations
+
+The standard four regression diagnostic plots are used to assess the model's residual patterns, approximate normality, variance consistency, and potentially influential observations.
+
+```{r}
+par(mfrow = c(2, 2))
+plot(trail_model)
+par(mfrow = c(1, 1))
+```
+
+The Residuals vs. Fitted plot shows diagonal bands and visible structure rather than a completely random cloud. The diagonal banding may partly reflect the discrete or rounded nature of the average ratings, but it also suggests that the model may not capture every pattern in the data.
+
+The Normal Q-Q plot shows substantial departures from the reference line, especially in the lower tail. This indicates that the residuals are not approximately normally distributed and that some trails have ratings much lower than the model predicts.
+
+The Scale-Location plot shows patterns in residual spread across fitted values, suggesting possible nonconstant variance (heteroscedasticity). The Residuals vs. Leverage plot shows that most observations have low leverage, but a small number of observations have higher leverage and/or large residuals and may warrant investigation. These observations should not be removed automatically; they may be valid trails.
+
+Independence cannot be established from these four plots. Because the dataset includes multiple trails from the same parks, ratings may be clustered within parks. A multilevel model or another method that accounts for park-level clustering could be considered in a more advanced analysis.
+
+Overall, the plots raise concerns about normality, constant variance, and possibly model specification. These issues mean that standard errors, p-values, and confidence intervals from the ordinary least squares model should be interpreted cautiously. The model is still useful for describing adjusted associations, but its inferential results are subject to these limitations.
+
+# Conclusion
+
+This analysis suggests that trail ratings are associated with several measurable trail and park characteristics. Route type, difficulty, elevation gain, waterfalls, wildlife, and park name show statistically significant relationships with average ratings in the fitted model, while trail length does not show a statistically significant linear association after adjustment for the other predictors.
+
+Point-to-point trails have the highest adjusted average rating among the three route types, followed by loop trails and out-and-back trails. Trails with waterfalls have an adjusted rating about 0.10 points higher than trails without waterfalls, while the estimated wildlife difference is about 0.04 points. Scenic views are associated with higher ratings for loop and out-and-back trails, with the out-and-back comparison statistically significant; however, the overall route type-by-views interaction is not statistically significant at the 0.05 level.
+
+Fort Pickens National Park has the highest estimated adjusted mean rating in the park leaderboard, although several park estimates are imprecise and their confidence intervals overlap. The regression diagnostics also reveal departures from important model assumptions, so the findings should be treated as evidence of associations rather than definitive explanations or causal effects.
+
+Ultimately, trail appeal is complex. Measurable features such as waterfalls, wildlife, views, and route design help describe patterns in visitor ratings, but they do not capture every part of the experience that makes a trail memorable.
+
+# Reproducibility note
+
+This report uses the supplied `all_trails.json` dataset and the R packages `tidyverse`, `jsonlite`, `car`, `emmeans`, `broom`, and `patchwork`. To reproduce the analysis, place the data file in the same directory as this `.qmd` file, install any missing packages, and render the document in RStudio or with Quarto.
